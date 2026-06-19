@@ -1,3 +1,12 @@
+
+**************************************
+## DEPRECATED
+
+Python wrappers now come directly from each MRPT module since MRPT v3.0.0
+See: https://github.com/MRPT/mrpt
+
+**************************************
+
 # python_mrpt
 pymrpt wrapper repository for ROS builds.
 
