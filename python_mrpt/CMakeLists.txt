@@ -23,7 +23,13 @@ ExternalProject_Add(
   PREFIX ${CMAKE_BINARY_DIR}/mrpt-build
   GIT_REPOSITORY https://github.com/MRPT/mrpt.git
   GIT_TAG ${MRPT_VERSION_TO_DOWNLOAD}
-  CMAKE_ARGS 
+  # macOS/libc++: MRPT's checked-in binder pybind11 bindings spell std::vector/std::map
+  # iterators with libstdc++-only names (__gnu_cxx::__normal_iterator / _Rb_tree_iterator)
+  # inside dead cl.def() lines that libc++ cannot parse. Drop those lines (see
+  # python_mrpt/ci_patch_pymrpt.sh for the full rationale). Idempotent; runs after the
+  # source is fetched/updated, before configure.
+  PATCH_COMMAND bash ${CMAKE_CURRENT_LIST_DIR}/ci_patch_pymrpt.sh <SOURCE_DIR>
+  CMAKE_ARGS
     # Main settings:
     -DCMAKE_INSTALL_PREFIX=${CMAKE_INSTALL_PREFIX}
     -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
