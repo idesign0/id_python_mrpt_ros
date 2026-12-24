@@ -51,3 +51,25 @@ if [ "$total" -eq 0 ]; then
 else
   echo "ci_patch_pymrpt: removed $total dead iterator-typed binding line(s) total"
 fi
+
+# --- nanogui bindings -------------------------------------------------------------------------
+# The CMAKE_ARGS for this ExternalProject pass -DMRPT_BUILD_nanogui=OFF, so MRPT never configures
+# its bundled nanogui and never produces nanogui/common.h. The checked-in binder bindings do not
+# know that: python/src/pymrpt.sources still lists nanogui/common.cpp, nanogui/common_1.cpp and
+# nanogui/glcanvas.cpp, which are compiled into pymrpt and fail with
+#   fatal error: 'nanogui/common.h' file not found
+# roughly 22 minutes into the build. The two settings simply disagree; with nanogui off, the three
+# wrappers for it have nothing to wrap. Drop them from the source list rather than switch nanogui
+# on, which would pull a whole OpenGL/GLFW GUI in for bindings nobody asked for. Idempotent.
+SRCLIST="$SRC/python/src/pymrpt.sources"
+if [ -f "$SRCLIST" ]; then
+  n=$(grep -cE '^nanogui/' "$SRCLIST" || true)
+  if [ "${n:-0}" -gt 0 ]; then
+    perl -ni -e 'print unless m{^nanogui/}' "$SRCLIST"
+    echo "ci_patch_pymrpt: dropped $n nanogui source(s) from pymrpt.sources (MRPT_BUILD_nanogui=OFF)"
+  else
+    echo "ci_patch_pymrpt: no nanogui sources listed (already patched or upstream changed)"
+  fi
+else
+  echo "ci_patch_pymrpt: WARNING: $SRCLIST not found; nanogui sources not checked" >&2
+fi
