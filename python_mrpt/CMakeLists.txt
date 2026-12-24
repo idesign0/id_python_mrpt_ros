@@ -30,6 +30,17 @@ ExternalProject_Add(
   # source is fetched/updated, before configure.
   PATCH_COMMAND bash ${CMAKE_CURRENT_LIST_DIR}/ci_patch_pymrpt.sh <SOURCE_DIR>
   CMAKE_ARGS
+    # MRPT 2.15.3's own first line is cmake_minimum_required(VERSION 3.1), and CMake 4 refuses
+    # anything below 3.5. The flag colcon puts on OUR command line does not reach this nested
+    # configure -- an ExternalProject only sees what CMAKE_ARGS passes it -- so the build died at
+    # "Compatibility with CMake < 3.5 has been removed" before reaching any of MRPT's own code.
+    -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+    # An ExternalProject inherits nothing: this nested configure ran without the toolchain file and
+    # without any prefix path, so MRPT's find_package(JPEG) found nothing and fell through to
+    # building its own EP_JPEG -- whose first line is a pre-3.5 cmake_minimum_required, which CMake
+    # 4 then refused. cmakemodules/script_jpeg.cmake prefers system JPEG on APPLE, so handing the
+    # toolchain through is enough to take that branch instead of the bundled one.
+    -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}
     # Main settings:
     -DCMAKE_INSTALL_PREFIX=${CMAKE_INSTALL_PREFIX}
     -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
@@ -47,7 +58,10 @@ ExternalProject_Add(
     -DMRPT_BUILD_wxThings=OFF
     -DMRPT_BUILD_rplidar_sdk=OFF
     -DMRPT_BUILD_xsens=OFF
-    -DMRPT_BUILD_nanogui=OFF
+    # MRPT 2.15.3 defines MRPT_WITH_NANOGUI, not MRPT_BUILD_nanogui (see cmakemodules/
+    # script_nanogui.cmake). CMake reported the old spelling under "Manually-specified variables
+    # were not used by the project", so nanogui was never actually being disabled.
+    -DMRPT_WITH_NANOGUI=OFF
     # Specific for pymrpt to prevent memory exhaustion:
     -DMRPT_PYTHON_LTO_PARALLEL_JOBS=${PYMRPT_MAXIMUM_PARALLELIZATION}  # Minimize RAM usage, at the cost of longer build time
     -DCMAKE_BUILD_PARALLEL_LEVEL=${PYMRPT_MAXIMUM_PARALLELIZATION}
