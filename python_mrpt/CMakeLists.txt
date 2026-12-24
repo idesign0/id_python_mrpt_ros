@@ -41,6 +41,11 @@ ExternalProject_Add(
     # 4 then refused. cmakemodules/script_jpeg.cmake prefers system JPEG on APPLE, so handing the
     # toolchain through is enough to take that branch instead of the bundled one.
     -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}
+    # The toolchain alone was not enough: it blocks /usr/local but never adds a prefix path, which
+    # the workspace normally gets from the sourced ROS setup -- something an ExternalProject does
+    # not see. Without it MRPT's find_package(JPEG) found nothing and built its own EP_JPEG.
+    -DCMAKE_PREFIX_PATH=/opt/homebrew
+    -DJPEG_ROOT=/opt/homebrew/opt/jpeg-turbo
     # Main settings:
     -DCMAKE_INSTALL_PREFIX=${CMAKE_INSTALL_PREFIX}
     -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
